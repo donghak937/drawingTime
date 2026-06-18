@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>DrawingTime</AssemblyName>
+    <RootNamespace>DrawingTime</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="transparent_images\*.png" />
+  </ItemGroup>
+
+</Project>

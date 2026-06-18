@@ -1,0 +1,251 @@
+<Window x:Class="DrawingTime.StatisticsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DrawingTime 통계"
+        Width="820"
+        Height="680"
+        MinWidth="720"
+        MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="#F5F0EA">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Margin="2,0,2,18">
+            <StackPanel>
+                <TextBlock Text="내 작업 기록"
+                           FontFamily="Segoe UI Semibold"
+                           FontSize="26"
+                           Foreground="{StaticResource InkBrush}" />
+                <TextBlock Text="시간이 쌓이면 작업 습관이 보입니다."
+                           FontSize="12"
+                           Foreground="{StaticResource MutedBrush}"
+                           Margin="1,4,0,0" />
+            </StackPanel>
+            <TextBlock Text="● 작업  ● 딴짓  ● 멍때림  ● 자리비움"
+                       Foreground="{StaticResource MutedBrush}"
+                       FontSize="11"
+                       HorizontalAlignment="Right"
+                       VerticalAlignment="Bottom"
+                       Margin="0,0,2,2" />
+        </Grid>
+
+        <TabControl Grid.Row="1"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    FontFamily="Segoe UI">
+            <TabItem Header="통계">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,18,0,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Background="White" CornerRadius="14" Padding="18" Margin="0,0,7,0">
+                                <StackPanel>
+                                    <TextBlock Text="오늘" Foreground="{StaticResource MutedBrush}" FontSize="12" />
+                                    <TextBlock x:Name="TodayWorkText" Text="0분" FontSize="23" FontFamily="Segoe UI Semibold" Margin="0,6,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" Background="White" CornerRadius="14" Padding="18" Margin="7,0">
+                                <StackPanel>
+                                    <TextBlock Text="이번 주" Foreground="{StaticResource MutedBrush}" FontSize="12" />
+                                    <TextBlock x:Name="WeekWorkText" Text="0분" FontSize="23" FontFamily="Segoe UI Semibold" Margin="0,6,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Background="White" CornerRadius="14" Padding="18" Margin="7,0,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="이번 달" Foreground="{StaticResource MutedBrush}" FontSize="12" />
+                                    <TextBlock x:Name="MonthWorkText" Text="0분" FontSize="23" FontFamily="Segoe UI Semibold" Margin="0,6,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <Grid Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="0.9*" />
+                                <ColumnDefinition Width="1.45*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Background="White" CornerRadius="14" Padding="20" Margin="0,0,7,0">
+                                <StackPanel>
+                                    <TextBlock Text="오늘의 집중률" FontFamily="Segoe UI Semibold" FontSize="15" />
+                                    <TextBlock x:Name="FocusPercentText"
+                                               Text="0%"
+                                               FontFamily="Segoe UI Semibold"
+                                               FontSize="46"
+                                               Foreground="#46B57A"
+                                               HorizontalAlignment="Center"
+                                               Margin="0,20,0,8" />
+                                    <ProgressBar x:Name="FocusProgressBar"
+                                                 Height="10"
+                                                 Maximum="100"
+                                                 Foreground="#46B57A"
+                                                 Background="#ECE8E4" />
+                                    <TextBlock Text="자리비움을 제외한 기록 중 작업중 비율"
+                                               HorizontalAlignment="Center"
+                                               FontSize="11"
+                                               Foreground="{StaticResource MutedBrush}"
+                                               Margin="0,9,0,16" />
+
+                                    <Grid Margin="0,3">
+                                        <TextBlock Text="● 작업중" Foreground="#46B57A" />
+                                        <TextBlock x:Name="WorkBreakdownText" HorizontalAlignment="Right" />
+                                    </Grid>
+                                    <Grid Margin="0,3">
+                                        <TextBlock Text="● 딴짓중" Foreground="#EF6859" />
+                                        <TextBlock x:Name="DistractionBreakdownText" HorizontalAlignment="Right" />
+                                    </Grid>
+                                    <Grid Margin="0,3">
+                                        <TextBlock Text="● 멍때림" Foreground="#F1B744" />
+                                        <TextBlock x:Name="IdleBreakdownText" HorizontalAlignment="Right" />
+                                    </Grid>
+                                    <Grid Margin="0,3">
+                                        <TextBlock Text="● 자리비움" Foreground="#A6A09B" />
+                                        <TextBlock x:Name="AwayBreakdownText" HorizontalAlignment="Right" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="1" Background="White" CornerRadius="14" Padding="20" Margin="7,0,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="이번 주 현황" FontFamily="Segoe UI Semibold" FontSize="15" />
+                                    <ItemsControl x:Name="WeeklyChartItems" Margin="0,18,0,0">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Columns="7" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="4,0">
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="170" />
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                    </Grid.RowDefinitions>
+                                                    <StackPanel Grid.Row="0" VerticalAlignment="Bottom">
+                                                        <Rectangle Height="{Binding AwayHeight}" Fill="#A6A09B" RadiusX="2" RadiusY="2" />
+                                                        <Rectangle Height="{Binding IdleHeight}" Fill="#F1B744" />
+                                                        <Rectangle Height="{Binding DistractionHeight}" Fill="#EF6859" />
+                                                        <Rectangle Height="{Binding WorkHeight}" Fill="#46B57A" RadiusX="2" RadiusY="2" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Row="1"
+                                                               Text="{Binding WorkText}"
+                                                               HorizontalAlignment="Center"
+                                                               FontSize="9"
+                                                               Foreground="{StaticResource MutedBrush}"
+                                                               Margin="0,5,0,0" />
+                                                    <TextBlock Grid.Row="2"
+                                                               Text="{Binding DayLabel}"
+                                                               HorizontalAlignment="Center"
+                                                               FontSize="11"
+                                                               Margin="0,3,0,0" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="캘린더">
+                <Grid Margin="0,18,0,8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid>
+                        <Button Content="‹" Width="38" HorizontalAlignment="Left" Click="PreviousMonthButton_OnClick" />
+                        <TextBlock x:Name="CalendarMonthText"
+                                   Text="2026년 6월"
+                                   FontFamily="Segoe UI Semibold"
+                                   FontSize="20"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                        <Button Content="›" Width="38" HorizontalAlignment="Right" Click="NextMonthButton_OnClick" />
+                    </Grid>
+
+                    <UniformGrid Grid.Row="1" Columns="7" Margin="0,20,0,8">
+                        <TextBlock Text="월" HorizontalAlignment="Center" Foreground="{StaticResource MutedBrush}" />
+                        <TextBlock Text="화" HorizontalAlignment="Center" Foreground="{StaticResource MutedBrush}" />
+                        <TextBlock Text="수" HorizontalAlignment="Center" Foreground="{StaticResource MutedBrush}" />
+                        <TextBlock Text="목" HorizontalAlignment="Center" Foreground="{StaticResource MutedBrush}" />
+                        <TextBlock Text="금" HorizontalAlignment="Center" Foreground="{StaticResource MutedBrush}" />
+                        <TextBlock Text="토" HorizontalAlignment="Center" Foreground="#4A88C7" />
+                        <TextBlock Text="일" HorizontalAlignment="Center" Foreground="#EF6859" />
+                    </UniformGrid>
+
+                    <ItemsControl x:Name="CalendarItems" Grid.Row="2">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="7" Rows="6" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{Binding Background}"
+                                        BorderBrush="{Binding BorderBrush}"
+                                        BorderThickness="2"
+                                        CornerRadius="9"
+                                        Margin="3"
+                                        Padding="8"
+                                        Opacity="{Binding Opacity}">
+                                    <Grid>
+                                        <TextBlock Text="{Binding DayText}"
+                                                   Foreground="{Binding Foreground}"
+                                                   HorizontalAlignment="Left"
+                                                   VerticalAlignment="Top" />
+                                        <TextBlock Text="{Binding WorkText}"
+                                                   Foreground="{Binding Foreground}"
+                                                   FontSize="10"
+                                                   HorizontalAlignment="Right"
+                                                   VerticalAlignment="Bottom" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Grid Grid.Row="3" Margin="0,16,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Background="White" CornerRadius="12" Padding="14" Margin="0,0,6,0">
+                            <StackPanel HorizontalAlignment="Center">
+                                <TextBlock x:Name="CalendarTotalText" Text="0분" FontFamily="Segoe UI Semibold" FontSize="18" />
+                                <TextBlock Text="총 작업" Foreground="{StaticResource MutedBrush}" FontSize="11" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="1" Background="White" CornerRadius="12" Padding="14" Margin="6,0">
+                            <StackPanel HorizontalAlignment="Center">
+                                <TextBlock x:Name="CalendarActiveDaysText" Text="0일" FontFamily="Segoe UI Semibold" FontSize="18" />
+                                <TextBlock Text="활동일" Foreground="{StaticResource MutedBrush}" FontSize="11" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Background="White" CornerRadius="12" Padding="14" Margin="6,0,0,0">
+                            <StackPanel HorizontalAlignment="Center">
+                                <TextBlock x:Name="CalendarAverageText" Text="0분" FontFamily="Segoe UI Semibold" FontSize="18" />
+                                <TextBlock Text="일 평균" Foreground="{StaticResource MutedBrush}" FontSize="11" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</Window>
