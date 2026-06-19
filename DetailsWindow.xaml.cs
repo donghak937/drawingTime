@@ -6,6 +6,8 @@ using DrawingTime.Models;
 using DrawingTime.Services;
 using MediaColor = System.Windows.Media.Color;
 using WpfButton = System.Windows.Controls.Button;
+using WpfComboBoxItem = System.Windows.Controls.ComboBoxItem;
+using WpfSelectionChangedEventArgs = System.Windows.Controls.SelectionChangedEventArgs;
 
 namespace DrawingTime;
 
@@ -13,6 +15,7 @@ public partial class DetailsWindow : Window
 {
     private readonly MainWindow _mainWindow;
     private bool _canClose;
+    private bool _isUpdatingWidgetScale;
 
     public DetailsWindow(MainWindow mainWindow)
     {
@@ -109,37 +112,51 @@ public partial class DetailsWindow : Window
     private void WidgetVisibilityButton_OnClick(object sender, RoutedEventArgs e) =>
         _mainWindow.ToggleWidgetVisibility();
 
-    private void WidgetSizeButton_OnClick(object sender, RoutedEventArgs e)
+    private void WidgetScaleComboBox_OnSelectionChanged(object sender, WpfSelectionChangedEventArgs e)
     {
-        if (sender is WpfButton { Tag: string sizeName } &&
-            Enum.TryParse<WidgetSizePreset>(sizeName, out var size))
+        if (_isUpdatingWidgetScale)
         {
-            _mainWindow.SetWidgetSize(size);
-            RefreshWidgetControls();
+            return;
+        }
+
+        if (WidgetScaleComboBox.SelectedItem is WpfComboBoxItem { Tag: string percentText } &&
+            int.TryParse(percentText, out var percent))
+        {
+            _mainWindow.SetWidgetScalePercent(percent);
         }
     }
 
     private void RefreshWidgetControls()
     {
         WidgetVisibilityButton.Content = _mainWindow.IsWidgetVisible ? "위젯 숨기기" : "위젯 보이기";
-        WidgetSizeLabel.Text = _mainWindow.IsCustomWidgetSize
-            ? $"위젯 크기 · {_mainWindow.WidgetPixelSize:0}px"
-            : "위젯 크기";
 
-        var selectedBrush = new SolidColorBrush(MediaColor.FromRgb(242, 140, 95));
-        var normalBrush = new SolidColorBrush(MediaColor.FromRgb(244, 239, 235));
-        SmallSizeButton.Background = !_mainWindow.IsCustomWidgetSize && _mainWindow.WidgetSize == WidgetSizePreset.Small ? selectedBrush : normalBrush;
-        MediumSizeButton.Background = !_mainWindow.IsCustomWidgetSize && _mainWindow.WidgetSize == WidgetSizePreset.Medium ? selectedBrush : normalBrush;
-        LargeSizeButton.Background = !_mainWindow.IsCustomWidgetSize && _mainWindow.WidgetSize == WidgetSizePreset.Large ? selectedBrush : normalBrush;
+        _isUpdatingWidgetScale = true;
+        WidgetScaleComboBox.SelectedItem = WidgetScaleComboBox.Items
+            .OfType<WpfComboBoxItem>()
+            .FirstOrDefault(item =>
+                item.Tag is string percentText &&
+                int.TryParse(percentText, out var percent) &&
+                percent == _mainWindow.WidgetScalePercent);
+        _isUpdatingWidgetScale = false;
     }
 
     private void CloseButton_OnClick(object sender, RoutedEventArgs e) => Hide();
 
     private void Header_OnMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.ButtonState == MouseButtonState.Pressed)
+        if (e.ChangedButton != MouseButton.Left || e.ButtonState != MouseButtonState.Pressed)
+        {
+            return;
+        }
+
+        try
         {
             DragMove();
+            _mainWindow.SaveDetailsPosition(Left, Top);
+        }
+        catch (InvalidOperationException)
+        {
+            // The mouse can be released between the event and DragMove on busy frames.
         }
     }
 

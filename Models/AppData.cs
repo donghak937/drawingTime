@@ -13,6 +13,9 @@ public sealed class AppData
     public bool IsWidgetVisible { get; set; } = true;
     public WidgetSizePreset WidgetSize { get; set; } = WidgetSizePreset.Medium;
     public double? CustomWidgetSize { get; set; }
+    public int WidgetScalePercent { get; set; } = 100;
+    public double? DetailsLeft { get; set; }
+    public double? DetailsTop { get; set; }
 }
 
 public sealed class DailyActivityRecord

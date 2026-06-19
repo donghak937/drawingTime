@@ -6,7 +6,6 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using System.Windows.Controls.Primitives;
 using DrawingTime.Models;
 using DrawingTime.Services;
 using MediaColor = System.Windows.Media.Color;
@@ -15,8 +14,6 @@ namespace DrawingTime;
 
 public partial class MainWindow : Window
 {
-    private const double MinimumWidgetSize = 48;
-    private const double MaximumWidgetSize = 240;
     private static readonly TimeSpan WorkToDistractionGrace = TimeSpan.FromSeconds(5);
 
     private readonly DataStore _dataStore = new();
@@ -68,11 +65,7 @@ public partial class MainWindow : Window
 
     public bool IsWidgetVisible => _data.IsWidgetVisible;
 
-    public WidgetSizePreset WidgetSize => _data.WidgetSize;
-
-    public bool IsCustomWidgetSize => _data.CustomWidgetSize.HasValue;
-
-    public double WidgetPixelSize => Width;
+    public int WidgetScalePercent => _data.WidgetScalePercent;
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -299,15 +292,15 @@ public partial class MainWindow : Window
         }
     }
 
-    public void SetWidgetSize(WidgetSizePreset size)
+    public void SetWidgetScalePercent(int percent)
     {
-        if (_data.WidgetSize == size && !_data.CustomWidgetSize.HasValue)
+        var normalizedPercent = NormalizeWidgetScalePercent(percent);
+        if (_data.WidgetScalePercent == normalizedPercent)
         {
             return;
         }
 
-        _data.WidgetSize = size;
-        _data.CustomWidgetSize = null;
+        _data.WidgetScalePercent = normalizedPercent;
         ApplyWidgetSize(keepCenter: true);
         _data.WidgetLeft = Left;
         _data.WidgetTop = Top;
@@ -318,8 +311,8 @@ public partial class MainWindow : Window
     {
         var oldCenterX = Left + Width / 2;
         var oldCenterY = Top + Height / 2;
-        var size = GetConfiguredWidgetSize();
-        var scale = size / 72d;
+        var scale = _data.WidgetScalePercent / 100d;
+        var size = 72d * scale;
 
         Width = size;
         Height = size;
@@ -340,46 +333,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private double GetConfiguredWidgetSize()
-    {
-        var size = _data.CustomWidgetSize ?? (_data.WidgetSize switch
-        {
-            WidgetSizePreset.Small => 56d,
-            WidgetSizePreset.Large => 96d,
-            _ => 72d
-        });
-        return Clamp(size, MinimumWidgetSize, MaximumWidgetSize);
-    }
-
-    private void ResizeThumb_OnDragDelta(object sender, DragDeltaEventArgs e)
-    {
-        var change = Math.Abs(e.HorizontalChange) >= Math.Abs(e.VerticalChange)
-            ? e.HorizontalChange
-            : e.VerticalChange;
-        var size = Clamp(Width + change, MinimumWidgetSize, MaximumWidgetSize);
-        _data.CustomWidgetSize = size;
-        ApplyWidgetSize(keepCenter: false);
-        e.Handled = true;
-    }
-
-    private void ResizeThumb_OnDragCompleted(object sender, DragCompletedEventArgs e)
-    {
-        _data.WidgetLeft = Left;
-        _data.WidgetTop = Top;
-        SaveData();
-        PositionDetailsWindow();
-    }
-
     private void HideToTrayMenuItem_OnClick(object sender, RoutedEventArgs e) => HideWidgetToTray();
-
-    private void WidgetSizeMenuItem_OnClick(object sender, RoutedEventArgs e)
-    {
-        if (sender is System.Windows.Controls.MenuItem { Tag: string sizeName } &&
-            Enum.TryParse<WidgetSizePreset>(sizeName, out var size))
-        {
-            SetWidgetSize(size);
-        }
-    }
 
     private void ExitMenuItem_OnClick(object sender, RoutedEventArgs e) => Close();
 
@@ -387,6 +341,21 @@ public partial class MainWindow : Window
     {
         if (_detailsWindow is null)
         {
+            return;
+        }
+
+        if (_data.DetailsLeft is double savedLeft &&
+            _data.DetailsTop is double savedTop &&
+            IsDetailsPositionVisible(savedLeft, savedTop))
+        {
+            _detailsWindow.Left = Clamp(
+                savedLeft,
+                SystemParameters.VirtualScreenLeft + 12,
+                SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - _detailsWindow.Width - 12);
+            _detailsWindow.Top = Clamp(
+                savedTop,
+                SystemParameters.VirtualScreenTop + 12,
+                SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - _detailsWindow.Height - 12);
             return;
         }
 
@@ -414,6 +383,22 @@ public partial class MainWindow : Window
             SystemParameters.VirtualScreenTop + 12,
             SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - _detailsWindow.Height - 12);
     }
+
+    public void SaveDetailsPosition(double left, double top)
+    {
+        _data.DetailsLeft = left;
+        _data.DetailsTop = top;
+        SaveData();
+    }
+
+    private bool IsDetailsPositionVisible(double left, double top) =>
+        _detailsWindow is not null &&
+        double.IsFinite(left) &&
+        double.IsFinite(top) &&
+        left + _detailsWindow.Width >= SystemParameters.VirtualScreenLeft &&
+        left <= SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth &&
+        top + _detailsWindow.Height >= SystemParameters.VirtualScreenTop &&
+        top <= SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight;
 
     public bool AddProgram(string processName, ProgramCategory category)
     {
@@ -462,6 +447,8 @@ public partial class MainWindow : Window
 
     private void NormalizeAndMigrateData()
     {
+        MigrateWidgetScale();
+
         if (_data.RegisteredPrograms.Count > 0)
         {
             _data.WorkPrograms.AddRange(_data.RegisteredPrograms);
@@ -488,6 +475,32 @@ public partial class MainWindow : Window
         _data.DailySeconds.Clear();
         GetTodayRecord();
         SaveData();
+    }
+
+    private void MigrateWidgetScale()
+    {
+        if (_data.CustomWidgetSize is double customSize)
+        {
+            _data.WidgetScalePercent = NormalizeWidgetScalePercent(
+                (int)Math.Round(customSize / 72d * 100));
+        }
+        else if (_data.WidgetSize != WidgetSizePreset.Medium)
+        {
+            _data.WidgetScalePercent = _data.WidgetSize == WidgetSizePreset.Small ? 75 : 125;
+        }
+        else
+        {
+            _data.WidgetScalePercent = NormalizeWidgetScalePercent(_data.WidgetScalePercent);
+        }
+
+        _data.CustomWidgetSize = null;
+        _data.WidgetSize = WidgetSizePreset.Medium;
+    }
+
+    private static int NormalizeWidgetScalePercent(int percent)
+    {
+        var clamped = Math.Clamp(percent, 50, 300);
+        return (int)Math.Round(clamped / 25d) * 25;
     }
 
     private static List<string> NormalizeProgramList(IEnumerable<string> programs) =>
