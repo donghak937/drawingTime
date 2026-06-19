@@ -11,6 +11,7 @@ public partial class StatisticsWindow : Window
 {
     private readonly MainWindow _mainWindow;
     private DateTime _displayMonth = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private int _displayYear = DateTime.Today.Year;
     private bool _canClose;
 
     public StatisticsWindow(MainWindow mainWindow)
@@ -34,6 +35,7 @@ public partial class StatisticsWindow : Window
         RefreshTodayBreakdown(GetRecord(today));
         RefreshWeeklyChart(weekStart);
         RefreshCalendar();
+        RefreshMonthlyStats();
     }
 
     public void AllowClose() => _canClose = true;
@@ -100,6 +102,7 @@ public partial class StatisticsWindow : Window
     private CalendarDayView CreateCalendarDay(DateTime date, double maxWork)
     {
         var record = GetRecord(date);
+        var sessionCount = _mainWindow.GetSessionCount(date);
         var isCurrentMonth = date.Month == _displayMonth.Month && date.Year == _displayMonth.Year;
         var intensity = record.WorkSeconds <= 0 ? 0 : Math.Clamp(record.WorkSeconds / maxWork, 0.15, 1);
         var green = MediaColor.FromArgb(
@@ -110,8 +113,11 @@ public partial class StatisticsWindow : Window
 
         return new CalendarDayView
         {
+            Date = date,
             DayText = date.Day.ToString(),
-            WorkText = record.WorkSeconds <= 0 ? "" : MainWindow.FormatCompactDuration(record.WorkSeconds),
+            WorkText = record.WorkSeconds > 0
+                ? $"{MainWindow.FormatCompactDuration(record.WorkSeconds)} · {sessionCount}회"
+                : sessionCount > 0 ? $"세션 {sessionCount}회" : "",
             Background = record.WorkSeconds <= 0
                 ? new SolidColorBrush(MediaColor.FromRgb(255, 255, 255))
                 : new SolidColorBrush(green),
@@ -121,6 +127,20 @@ public partial class StatisticsWindow : Window
             Foreground = intensity > 0.65 ? WpfBrushes.White : new SolidColorBrush(MediaColor.FromRgb(37, 34, 31)),
             Opacity = isCurrentMonth ? 1 : 0.32
         };
+    }
+
+    private void CalendarDayButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button { Tag: DateTime date })
+        {
+            return;
+        }
+
+        var detailsWindow = new DayDetailsWindow(_mainWindow, date)
+        {
+            Owner = this
+        };
+        detailsWindow.ShowDialog();
     }
 
     private DailyActivityRecord GetRecord(DateTime date) =>
@@ -170,6 +190,64 @@ public partial class StatisticsWindow : Window
     {
         _displayMonth = _displayMonth.AddMonths(1);
         RefreshCalendar();
+    }
+
+    private void RefreshMonthlyStats()
+    {
+        MonthlyStatsYearText.Text = $"{_displayYear}년";
+        MonthlyStatsItems.ItemsSource = Enumerable.Range(1, 12)
+            .Select(month =>
+            {
+                var monthStart = new DateTime(_displayYear, month, 1);
+                var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+                var records = Enumerable.Range(1, monthEnd.Day)
+                    .Select(day => GetRecord(new DateTime(_displayYear, month, day)))
+                    .ToList();
+                var workSeconds = records.Sum(record => record.WorkSeconds);
+                var focusSeconds = workSeconds
+                                   + records.Sum(record => record.DistractionSeconds)
+                                   + records.Sum(record => record.IdleSeconds);
+                var focusPercent = focusSeconds <= 0 ? 0 : workSeconds / focusSeconds * 100;
+                var sessionCount = _mainWindow.Sessions.Count(session =>
+                    session.StartedAt.Year == _displayYear && session.StartedAt.Month == month);
+
+                return new MonthlyStatView
+                {
+                    Year = _displayYear,
+                    Month = month,
+                    MonthLabel = $"{month}월",
+                    WorkTime = MainWindow.FormatCompactDuration(workSeconds),
+                    SessionCount = $"세션 {sessionCount}회",
+                    FocusText = $"집중 {focusPercent:0}%",
+                    FocusPercent = focusPercent
+                };
+            })
+            .ToList();
+    }
+
+    private void MonthlyStatButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button { Tag: MonthlyStatView month })
+        {
+            return;
+        }
+
+        new MonthlyDetailsWindow(_mainWindow, month.Year, month.Month)
+        {
+            Owner = this
+        }.ShowDialog();
+    }
+
+    private void PreviousYearButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        _displayYear--;
+        RefreshMonthlyStats();
+    }
+
+    private void NextYearButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        _displayYear++;
+        RefreshMonthlyStats();
     }
 
     private void OnClosing(object? sender, CancelEventArgs e)

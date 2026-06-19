@@ -16,6 +16,7 @@ public partial class DetailsWindow : Window
     private readonly MainWindow _mainWindow;
     private bool _canClose;
     private bool _isUpdatingWidgetScale;
+    private bool _isUpdatingSessionName;
 
     public DetailsWindow(MainWindow mainWindow)
     {
@@ -29,8 +30,30 @@ public partial class DetailsWindow : Window
     public void Refresh(ActivitySnapshot snapshot)
     {
         TodayTimeText.Text = MainWindow.FormatDuration(_mainWindow.TodaySeconds);
-        StatusDot.Fill = new SolidColorBrush(MainWindow.GetStateColor(snapshot.State));
-        StatusText.Text = GetStatusText(snapshot);
+        var visibleState = _mainWindow.IsSessionActive ? snapshot.State : ActivityState.Away;
+        StatusDot.Fill = new SolidColorBrush(MainWindow.GetStateColor(visibleState));
+        StatusText.Text = _mainWindow.IsSessionActive
+            ? GetStatusText(snapshot)
+            : "오늘 세션 대기 중";
+        SessionToggleButton.Content = _mainWindow.IsSessionActive ? "세션 종료" : "오늘 세션 시작";
+        SessionToggleButton.Background = new SolidColorBrush(
+            _mainWindow.IsSessionActive
+                ? MediaColor.FromRgb(239, 104, 89)
+                : MediaColor.FromRgb(70, 181, 122));
+        TodaySessionSummaryText.Text =
+            $"오늘 총 세션 {_mainWindow.GetSessionCount(DateTime.Today)}회 · " +
+            MainWindow.FormatDuration(_mainWindow.TodaySessionTotalSeconds);
+        CurrentSessionWorkText.Text = _mainWindow.IsSessionActive
+            ? $"이번 세션 순수 작업 {MainWindow.FormatDuration(_mainWindow.CurrentSessionWorkSeconds)}"
+            : "이번 세션 순수 작업 00:00";
+
+        if (_mainWindow.IsSessionActive && SessionNameTextBox.Text != _mainWindow.ActiveSessionName)
+        {
+            _isUpdatingSessionName = true;
+            SessionNameTextBox.Text = _mainWindow.ActiveSessionName;
+            SessionNameTextBox.CaretIndex = SessionNameTextBox.Text.Length;
+            _isUpdatingSessionName = false;
+        }
         RefreshWidgetControls();
     }
 
@@ -109,6 +132,27 @@ public partial class DetailsWindow : Window
 
     private void StatisticsButton_OnClick(object sender, RoutedEventArgs e) => _mainWindow.ShowStatistics();
 
+    private void SessionToggleButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        var wasActive = _mainWindow.IsSessionActive;
+        _mainWindow.ToggleDailySession(SessionNameTextBox.Text);
+
+        if (wasActive)
+        {
+            _isUpdatingSessionName = true;
+            SessionNameTextBox.Clear();
+            _isUpdatingSessionName = false;
+        }
+    }
+
+    private void SessionNameTextBox_OnTextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        if (!_isUpdatingSessionName && _mainWindow.IsSessionActive)
+        {
+            _mainWindow.RenameActiveSession(SessionNameTextBox.Text);
+        }
+    }
+
     private void WidgetVisibilityButton_OnClick(object sender, RoutedEventArgs e) =>
         _mainWindow.ToggleWidgetVisibility();
 
@@ -149,8 +193,15 @@ public partial class DetailsWindow : Window
             return;
         }
 
+        // Include the transparent top padding around the rounded panel in the drag area.
+        if (e.GetPosition(this).Y > 100)
+        {
+            return;
+        }
+
         try
         {
+            e.Handled = true;
             DragMove();
             _mainWindow.SaveDetailsPosition(Left, Top);
         }

@@ -198,25 +198,49 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Background="{Binding Background}"
-                                        BorderBrush="{Binding BorderBrush}"
-                                        BorderThickness="2"
-                                        CornerRadius="9"
+                                <Button Tag="{Binding Date}"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        Padding="0"
                                         Margin="3"
-                                        Padding="8"
-                                        Opacity="{Binding Opacity}">
-                                    <Grid>
-                                        <TextBlock Text="{Binding DayText}"
-                                                   Foreground="{Binding Foreground}"
-                                                   HorizontalAlignment="Left"
-                                                   VerticalAlignment="Top" />
-                                        <TextBlock Text="{Binding WorkText}"
-                                                   Foreground="{Binding Foreground}"
-                                                   FontSize="10"
-                                                   HorizontalAlignment="Right"
-                                                   VerticalAlignment="Bottom" />
-                                    </Grid>
-                                </Border>
+                                        Cursor="Hand"
+                                        Opacity="{Binding Opacity}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
+                                        Click="CalendarDayButton_OnClick">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <ContentPresenter HorizontalAlignment="Stretch"
+                                                              VerticalAlignment="Stretch" />
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                    <Border Background="{Binding Background}"
+                                            BorderBrush="{Binding BorderBrush}"
+                                            BorderThickness="2"
+                                            CornerRadius="9"
+                                            Padding="8">
+                                        <Grid MinHeight="54">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="*" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Grid.Row="0"
+                                                       Text="{Binding DayText}"
+                                                       Foreground="{Binding Foreground}"
+                                                       HorizontalAlignment="Left"
+                                                       VerticalAlignment="Top" />
+                                            <TextBlock Grid.Row="2"
+                                                       Text="{Binding WorkText}"
+                                                       Foreground="{Binding Foreground}"
+                                                       FontSize="10"
+                                                       HorizontalAlignment="Stretch"
+                                                       TextAlignment="Right"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Bottom" />
+                                        </Grid>
+                                    </Border>
+                                </Button>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -246,6 +270,77 @@
                             </StackPanel>
                         </Border>
                     </Grid>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="월별 통계">
+                <Grid Margin="0,18,0,8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid>
+                        <Button Content="‹" Width="38" HorizontalAlignment="Left" Click="PreviousYearButton_OnClick" />
+                        <TextBlock x:Name="MonthlyStatsYearText"
+                                   Text="2026년"
+                                   FontFamily="Segoe UI Semibold"
+                                   FontSize="20"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                        <Button Content="›" Width="38" HorizontalAlignment="Right" Click="NextYearButton_OnClick" />
+                    </Grid>
+
+                    <ItemsControl x:Name="MonthlyStatsItems" Grid.Row="1" Margin="0,18,0,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="4" Rows="3" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Tag="{Binding}"
+                                        Click="MonthlyStatButton_OnClick"
+                                        Cursor="Hand"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        Padding="0"
+                                        Margin="6"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch">
+                                    <Border Background="White" CornerRadius="14" Padding="17">
+                                      <StackPanel>
+                                        <TextBlock Text="{Binding MonthLabel}"
+                                                   FontFamily="Segoe UI Semibold"
+                                                   FontSize="16" />
+                                        <TextBlock Text="{Binding WorkTime}"
+                                                   FontFamily="Segoe UI Semibold"
+                                                   FontSize="23"
+                                                   Foreground="#46B57A"
+                                                   Margin="0,12,0,2" />
+                                        <TextBlock Text="순수 작업"
+                                                   FontSize="11"
+                                                   Foreground="{StaticResource MutedBrush}" />
+                                        <Grid Margin="0,13,0,5">
+                                            <TextBlock Text="{Binding SessionCount}" FontSize="12" />
+                                            <TextBlock Text="{Binding FocusText}" HorizontalAlignment="Right" FontSize="12" />
+                                        </Grid>
+                                        <ProgressBar Value="{Binding FocusPercent}"
+                                                     Maximum="100"
+                                                     Height="7"
+                                                     Foreground="#46B57A"
+                                                     Background="#ECE8E4" />
+                                        <TextBlock Text="눌러서 주간 통계 보기"
+                                                   FontSize="10"
+                                                   Foreground="{StaticResource MutedBrush}"
+                                                   HorizontalAlignment="Center"
+                                                   Margin="0,9,0,0" />
+                                      </StackPanel>
+                                    </Border>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </Grid>
             </TabItem>
         </TabControl>

@@ -1,0 +1,125 @@
+<Window x:Class="DrawingTime.DayDetailsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="날짜별 세션 상세"
+        Icon="/icon.ico"
+        Width="660"
+        Height="580"
+        MinWidth="580"
+        MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="#F5F0EA">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid>
+            <StackPanel>
+                <TextBlock x:Name="DateTitleText"
+                           Text="2026년 6월 19일"
+                           FontFamily="Segoe UI Semibold"
+                           FontSize="24"
+                           Foreground="{StaticResource InkBrush}" />
+                <TextBlock x:Name="SessionCountText"
+                           Text="총 0개 세션"
+                           FontSize="12"
+                           Foreground="{StaticResource MutedBrush}"
+                           Margin="1,4,0,0" />
+            </StackPanel>
+            <Button Content="이 날짜 기록 삭제"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Background="#EF6859"
+                    Foreground="White"
+                    Click="DeleteDayButton_OnClick" />
+        </Grid>
+
+        <Grid Grid.Row="1" Margin="0,18,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Background="White" CornerRadius="10" Padding="12" Margin="0,0,5,0">
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock x:Name="WorkTotalText" FontFamily="Segoe UI Semibold" Foreground="#46B57A" />
+                    <TextBlock Text="작업중" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Background="White" CornerRadius="10" Padding="12" Margin="5,0">
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock x:Name="DistractionTotalText" FontFamily="Segoe UI Semibold" Foreground="#EF6859" />
+                    <TextBlock Text="딴짓중" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Background="White" CornerRadius="10" Padding="12" Margin="5,0">
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock x:Name="IdleTotalText" FontFamily="Segoe UI Semibold" Foreground="#F1B744" />
+                    <TextBlock Text="멍때림" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="3" Background="White" CornerRadius="10" Padding="12" Margin="5,0,0,0">
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock x:Name="AwayTotalText" FontFamily="Segoe UI Semibold" Foreground="#A6A09B" />
+                    <TextBlock Text="자리비움" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Grid Grid.Row="2">
+            <TextBlock x:Name="EmptyText"
+                       Text="이 날짜에는 저장된 세션이 없습니다."
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       Foreground="{StaticResource MutedBrush}"
+                       Visibility="Collapsed" />
+            <ListBox x:Name="SessionList"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="White" CornerRadius="12" Padding="16" Margin="0,0,0,10">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Name}" FontFamily="Segoe UI Semibold" FontSize="15" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding TimeRange}"
+                                               Foreground="{StaticResource MutedBrush}"
+                                               FontSize="12"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,10,0" />
+                                    <Button Grid.Column="2"
+                                            Content="삭제"
+                                            Tag="{Binding Id}"
+                                            Padding="9,5"
+                                            FontSize="11"
+                                            Background="#FCE7E4"
+                                            Foreground="#B54134"
+                                            Click="DeleteSessionButton_OnClick" />
+                                </Grid>
+                                <TextBlock Text="{Binding TotalTime, StringFormat=총 세션 {0}}" Margin="0,8,0,5" />
+                                <UniformGrid Columns="4">
+                                    <TextBlock Text="{Binding WorkTime, StringFormat=작업 {0}}" Foreground="#46B57A" />
+                                    <TextBlock Text="{Binding DistractionTime, StringFormat=딴짓 {0}}" Foreground="#EF6859" />
+                                    <TextBlock Text="{Binding IdleTime, StringFormat=멍때림 {0}}" Foreground="#F1B744" />
+                                    <TextBlock Text="{Binding AwayTime, StringFormat=자리비움 {0}}" Foreground="#77716B" />
+                                </UniformGrid>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+    </Grid>
+</Window>

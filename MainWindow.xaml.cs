@@ -35,6 +35,7 @@ public partial class MainWindow : Window
     private double _dragStartTop;
     private ActivityState? _effectiveState;
     private TimeSpan? _distractionCandidateAt;
+    private StudySession? _activeSession;
 
     public MainWindow()
     {
@@ -66,6 +67,22 @@ public partial class MainWindow : Window
     public bool IsWidgetVisible => _data.IsWidgetVisible;
 
     public int WidgetScalePercent => _data.WidgetScalePercent;
+
+    public bool IsSessionActive => _activeSession is not null;
+
+    public TimeSpan CurrentSessionDuration => _activeSession is null
+        ? TimeSpan.Zero
+        : DateTime.Now - _activeSession.StartedAt;
+
+    public double CurrentSessionWorkSeconds => _activeSession?.WorkSeconds ?? 0;
+
+    public string ActiveSessionName => _activeSession?.Name ?? "";
+
+    public double TodaySessionTotalSeconds => _data.Sessions
+        .Where(session => session.StartedAt.Date == DateTime.Today)
+        .Sum(session => session.TotalSeconds);
+
+    public IReadOnlyList<StudySession> Sessions => _data.Sessions;
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -139,12 +156,18 @@ public partial class MainWindow : Window
         _lastTickAt = now;
 
         var snapshot = GetCurrentSnapshot();
-        GetTodayRecord().AddSeconds(snapshot.State, elapsedSeconds);
+        RollSessionAtMidnight();
+        if (_activeSession is not null)
+        {
+            _activeSession.AddSeconds(snapshot.State, elapsedSeconds);
+            _activeSession.LastUpdatedAt = DateTime.Now;
+            GetTodayRecord().AddSeconds(snapshot.State, elapsedSeconds);
+        }
 
         UpdateActivity(snapshot);
         _detailsWindow?.Refresh(snapshot);
         _statisticsWindow?.Refresh();
-        _trayIconService?.UpdateTime(TodaySeconds, snapshot.IsCounting);
+        _trayIconService?.UpdateTime(TodaySeconds, snapshot.IsCounting && IsSessionActive);
 
         _ticksSinceSave++;
         if (_ticksSinceSave >= 10)
@@ -156,12 +179,157 @@ public partial class MainWindow : Window
 
     private void UpdateActivity(ActivitySnapshot snapshot)
     {
+        if (!IsSessionActive)
+        {
+            StateImage.Source = _stateImages[ActivityState.Away];
+            CountingDot.Fill = new SolidColorBrush(GetStateColor(ActivityState.Away));
+            ToolTip = $"세션 대기 중 · 오늘 작업 {FormatDuration(TodaySeconds)}";
+            return;
+        }
+
         StateImage.Source = _stateImages[snapshot.State];
         CountingDot.Fill = new SolidColorBrush(GetStateColor(snapshot.State));
         var graceText = snapshot.IsGracePeriod
             ? $" · 딴짓 전환까지 {Math.Ceiling(snapshot.GraceSecondsRemaining)}초"
             : "";
         ToolTip = $"{GetStateLabel(snapshot.State)}{graceText} · 오늘 작업 {FormatDuration(TodaySeconds)}";
+    }
+
+    public void ToggleDailySession(string? requestedName = null)
+    {
+        if (IsSessionActive)
+        {
+            StopDailySession(DateTime.Now);
+        }
+        else
+        {
+            StartDailySession(DateTime.Now, requestedName);
+        }
+
+        var snapshot = GetCurrentSnapshot();
+        UpdateActivity(snapshot);
+        _detailsWindow?.Refresh(snapshot);
+        _statisticsWindow?.Refresh();
+    }
+
+    private void StartDailySession(DateTime startedAt, string? requestedName = null)
+    {
+        var sessionNumber = GetSessionCount(startedAt) + 1;
+        var session = new StudySession
+        {
+            Name = string.IsNullOrWhiteSpace(requestedName)
+                ? $"세션 {sessionNumber}"
+                : requestedName.Trim(),
+            StartedAt = startedAt,
+            LastUpdatedAt = startedAt
+        };
+        _data.Sessions.Add(session);
+        _activeSession = session;
+        _effectiveState = null;
+        _distractionCandidateAt = null;
+        SaveData();
+    }
+
+    public void RenameActiveSession(string name)
+    {
+        if (_activeSession is null)
+        {
+            return;
+        }
+
+        _activeSession.Name = string.IsNullOrWhiteSpace(name)
+            ? $"세션 {GetSessionCount(_activeSession.StartedAt)}"
+            : name.Trim();
+        SaveData();
+    }
+
+    private void StopDailySession(DateTime endedAt)
+    {
+        if (_activeSession is null)
+        {
+            return;
+        }
+
+        _activeSession.EndedAt = endedAt;
+        _activeSession.LastUpdatedAt = endedAt;
+        _activeSession = null;
+        _effectiveState = null;
+        _distractionCandidateAt = null;
+        SaveData();
+    }
+
+    private void RollSessionAtMidnight()
+    {
+        if (_activeSession is null || _activeSession.StartedAt.Date == DateTime.Today)
+        {
+            return;
+        }
+
+        var midnight = DateTime.Today;
+        var continuedName = _activeSession.Name;
+        StopDailySession(midnight);
+        StartDailySession(midnight, continuedName);
+    }
+
+    public int GetSessionCount(DateTime date) =>
+        _data.Sessions.Count(session => session.StartedAt.Date == date.Date);
+
+    public IReadOnlyList<StudySession> GetSessions(DateTime date) =>
+        _data.Sessions
+            .Where(session => session.StartedAt.Date == date.Date)
+            .OrderBy(session => session.StartedAt)
+            .ToList();
+
+    public bool DeleteSession(string sessionId)
+    {
+        var session = _data.Sessions.FirstOrDefault(item => item.Id == sessionId);
+        if (session is null)
+        {
+            return false;
+        }
+
+        if (_activeSession?.Id == sessionId)
+        {
+            _activeSession = null;
+            _effectiveState = null;
+            _distractionCandidateAt = null;
+        }
+
+        if (_data.DailyActivity.TryGetValue(DateKey(session.StartedAt), out var record))
+        {
+            record.WorkSeconds = Math.Max(0, record.WorkSeconds - session.WorkSeconds);
+            record.DistractionSeconds = Math.Max(0, record.DistractionSeconds - session.DistractionSeconds);
+            record.IdleSeconds = Math.Max(0, record.IdleSeconds - session.IdleSeconds);
+            record.AwaySeconds = Math.Max(0, record.AwaySeconds - session.AwaySeconds);
+        }
+
+        _data.Sessions.Remove(session);
+        SaveData();
+        RefreshAfterRecordChange();
+        return true;
+    }
+
+    public void DeleteDay(DateTime date)
+    {
+        if (_activeSession?.StartedAt.Date == date.Date)
+        {
+            _activeSession = null;
+            _effectiveState = null;
+            _distractionCandidateAt = null;
+        }
+
+        _data.Sessions.RemoveAll(session => session.StartedAt.Date == date.Date);
+        _data.DailyActivity.Remove(DateKey(date));
+        SaveData();
+        RefreshAfterRecordChange();
+    }
+
+    private void RefreshAfterRecordChange()
+    {
+        var snapshot = GetCurrentSnapshot();
+        UpdateActivity(snapshot);
+        _detailsWindow?.Refresh(snapshot);
+        _statisticsWindow?.Refresh();
     }
 
     private void CharacterSquare_OnMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -459,6 +627,7 @@ public partial class MainWindow : Window
     private void NormalizeAndMigrateData()
     {
         MigrateWidgetScale();
+        CloseInterruptedSessions();
 
         if (_data.RegisteredPrograms.Count > 0)
         {
@@ -486,6 +655,30 @@ public partial class MainWindow : Window
         _data.DailySeconds.Clear();
         GetTodayRecord();
         SaveData();
+    }
+
+    private void CloseInterruptedSessions()
+    {
+        foreach (var session in _data.Sessions.Where(session => session.EndedAt is null))
+        {
+            session.EndedAt = session.LastUpdatedAt == default
+                ? session.StartedAt
+                : session.LastUpdatedAt;
+        }
+
+        foreach (var group in _data.Sessions.GroupBy(session => session.StartedAt.Date))
+        {
+            var sessionNumber = 1;
+            foreach (var session in group.OrderBy(session => session.StartedAt))
+            {
+                if (string.IsNullOrWhiteSpace(session.Name))
+                {
+                    session.Name = $"세션 {sessionNumber}";
+                }
+
+                sessionNumber++;
+            }
+        }
     }
 
     private void MigrateWidgetScale()
@@ -583,6 +776,7 @@ public partial class MainWindow : Window
     private void OnClosing(object? sender, CancelEventArgs e)
     {
         _timer.Stop();
+        StopDailySession(DateTime.Now);
         SaveData();
         _trayIconService?.Dispose();
         _detailsWindow?.AllowClose();
