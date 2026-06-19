@@ -9,10 +9,12 @@
     <Nullable>enable</Nullable>
     <AssemblyName>DrawingTime</AssemblyName>
     <RootNamespace>DrawingTime</RootNamespace>
+    <ApplicationIcon>icon.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <Resource Include="transparent_images\*.png" />
+    <Resource Include="icon.ico" />
   </ItemGroup>
 
 </Project>

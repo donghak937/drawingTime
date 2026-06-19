@@ -245,6 +245,13 @@ public partial class MainWindow : Window
     {
         if (_detailsWindow is { IsVisible: true })
         {
+            if (_detailsWindow.WindowState == WindowState.Minimized)
+            {
+                _detailsWindow.WindowState = WindowState.Normal;
+                _detailsWindow.Activate();
+                return;
+            }
+
             _detailsWindow.Hide();
             return;
         }
@@ -253,6 +260,8 @@ public partial class MainWindow : Window
         PositionDetailsWindow();
         _detailsWindow.Refresh(GetCurrentSnapshot());
         _detailsWindow.Show();
+        _detailsWindow.Topmost = false;
+        _detailsWindow.WindowState = WindowState.Normal;
         _detailsWindow.Activate();
     }
 
@@ -261,6 +270,8 @@ public partial class MainWindow : Window
         _statisticsWindow ??= new StatisticsWindow(this);
         _statisticsWindow.Refresh();
         _statisticsWindow.Show();
+        _statisticsWindow.Topmost = false;
+        _statisticsWindow.WindowState = WindowState.Normal;
         _statisticsWindow.Activate();
     }
 

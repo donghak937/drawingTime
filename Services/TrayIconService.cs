@@ -12,7 +12,7 @@ public sealed class TrayIconService : IDisposable
 
     public TrayIconService(Action openDetails, Action showWidget, Action exitApplication)
     {
-        _icon = CreatePlaceholderIcon();
+        _icon = CreateApplicationIcon();
         _timeMenuItem = new Forms.ToolStripMenuItem("오늘 00:00")
         {
             Enabled = false
@@ -79,6 +79,29 @@ public sealed class TrayIconService : IDisposable
         finally
         {
             DestroyIcon(iconHandle);
+        }
+    }
+
+    private static Icon CreateApplicationIcon()
+    {
+        try
+        {
+            var resource = System.Windows.Application.GetResourceStream(
+                new Uri("pack://application:,,,/icon.ico", UriKind.Absolute));
+            if (resource is null)
+            {
+                return CreatePlaceholderIcon();
+            }
+
+            using (resource.Stream)
+            using (var icon = new Icon(resource.Stream))
+            {
+                return (Icon)icon.Clone();
+            }
+        }
+        catch (Exception)
+        {
+            return CreatePlaceholderIcon();
         }
     }
 
